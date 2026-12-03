@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-keyboard-layout-management: keyboard layout management component model.
 //!
 //! Real implementation: layouts, events, validation, deterministic storage.
