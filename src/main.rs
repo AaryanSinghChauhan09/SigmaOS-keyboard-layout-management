@@ -1,20 +1,21 @@
-//! SigmaOS-keyboard-layout-management — CLI over the persistent layout store.
+//! SigmaOS-keyboard-layout-management CLI.
 //!
-//! Commands:
-//!   layout add <id> <name> [kind] [detail]
-//!   layout list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
+//!   kbdmap vc                  Show console keymap (vconsole.conf)
+//!   kbdmap vc-set KEYMAP        Set console keymap (+ optional loadkeys)
+//!   kbdmap vc-load KEYMAP       loadkeys KEYMAP now
+//!   kbdmap x11                  Show current X11 layout
+//!   kbdmap x11-set LAYOUT [VARIANT]  setxkbmap + localectl persist
+//!   kbdmap layouts [FILTER]     List X11 layouts from base.lst
 //!
-//! Store location: `--store PATH`, `$SIGMAOS_KEYBOARD_LAYOUT_MANAGEMENT_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/keyboard-layout-management.db`.
+//! Env: SIGMAOS_VCONSOLE_CONF, SIGMAOS_LOADKEYS, SIGMAOS_SETXKBMAP,
+//!      SIGMAOS_LOCALECTL, SIGMAOS_XKB_BASE_LST.
 
-use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use keyboard_layout_management::{Event, KeyboardLayoutManagement, Layout};
+use keyboard_layout_management::{
+    console_keymap, current_x11_layout, list_x11_layouts, load_keymap, set_console_keymap,
+    set_x11_layout,
+};
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("sigmaos-keyboard-layout-management: {msg}");
@@ -23,142 +24,106 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: sigmaos-keyboard-layout-management [--store PATH] <command>\n\
+        "usage: sigmaos-keyboard-layout-management <command>\n\
          \n\
          commands:\n\
-         \x20 layout add <id> <name> [kind] [detail]\n\
-         \x20 layout list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
+         \x20 vc\n\
+         \x20 vc-set KEYMAP [--load]\n\
+         \x20 vc-load KEYMAP\n\
+         \x20 x11\n\
+         \x20 x11-set LAYOUT [VARIANT]\n\
+         \x20 layouts [FILTER]"
     );
     std::process::exit(2);
 }
 
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_KEYBOARD_LAYOUT_MANAGEMENT_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/keyboard-layout-management.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME").ok().map(|h| {
-                PathBuf::from(h).join(".local/state/sigmaos/keyboard-layout-management.db")
-            })
-        })
-        .unwrap_or_else(|| PathBuf::from("keyboard-layout-management.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
-
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
+    if args.is_empty() || args[0] == "-h" || args[0] == "--help" {
         usage();
     }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
-    let mut store = match KeyboardLayoutManagement::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
-    match cmd {
-        "layout" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_layout(Layout {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
+    match args[0].as_str() {
+        "vc" => match console_keymap() {
+            Ok(Some(k)) => {
+                println!("{k}");
+                ExitCode::SUCCESS
             }
-            Some("list") => {
-                for it in store.layouts() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
+            Ok(None) => {
+                println!("us");
+                ExitCode::SUCCESS
             }
-            _ => usage(),
+            Err(e) => fail(e),
         },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+        "vc-set" => {
+            let Some(km) = args.get(1) else { usage() };
+            match set_console_keymap(km) {
+                Ok(()) => {
+                    println!("KEYMAP={km}");
+                    if args.iter().any(|a| a == "--load") {
+                        match load_keymap(km) {
+                            Ok(()) => println!("loaded"),
+                            Err(e) => eprintln!("loadkeys: {e}"),
+                        }
+                    }
+                    ExitCode::SUCCESS
                 }
+                Err(e) => fail(e),
             }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
+        }
+        "vc-load" => {
+            let Some(km) = args.get(1) else { usage() };
+            match load_keymap(km) {
+                Ok(()) => {
+                    println!("loaded {km}");
+                    ExitCode::SUCCESS
                 }
+                Err(e) => fail(e),
             }
-            _ => usage(),
+        }
+        "x11" => match current_x11_layout() {
+            Ok(Some(l)) => {
+                println!("{l}");
+                ExitCode::SUCCESS
+            }
+            Ok(None) => {
+                println!("-");
+                ExitCode::from(1)
+            }
+            Err(e) => fail(e),
         },
-        "stats" => {
-            println!("layouts: {}", store.layout_count());
-            println!("events: {}", store.event_count());
+        "x11-set" => {
+            let Some(layout) = args.get(1) else { usage() };
+            let variant = args.get(2).map(String::as_str);
+            match set_x11_layout(layout, variant, None) {
+                Ok(()) => {
+                    println!(
+                        "x11 layout → {layout}{}",
+                        variant.map(|v| format!(" ({v})")).unwrap_or_default()
+                    );
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(e),
+            }
+        }
+        "layouts" => {
+            let filter = args.get(1).map(|s| s.to_lowercase());
+            match list_x11_layouts() {
+                Ok(layouts) => {
+                    for (code, desc) in layouts {
+                        if let Some(f) = &filter {
+                            if !code.contains(f.as_str())
+                                && !desc.to_lowercase().contains(f.as_str())
+                            {
+                                continue;
+                            }
+                        }
+                        println!("{}\t{}", code, desc);
+                    }
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(e),
+            }
         }
         _ => usage(),
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
-        }
-    }
-    ExitCode::SUCCESS
 }
