@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-keyboard-layout-management: real keyboard layout backend.
 //!
 //! Console keymaps via `/etc/vconsole.conf` (`KEYMAP=`) + `loadkeys`;

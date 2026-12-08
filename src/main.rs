@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-keyboard-layout-management CLI.
 //!
 //!   kbdmap vc                  Show console keymap (vconsole.conf)
