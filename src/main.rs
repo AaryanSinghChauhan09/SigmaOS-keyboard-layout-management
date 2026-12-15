@@ -23,9 +23,7 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::FAILURE
 }
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-keyboard-layout-management <command>\n\
+const USAGE: &str = "usage: sigmaos-keyboard-layout-management <command>\n\
          \n\
          commands:\n\
          \x20 vc\n\
@@ -33,15 +31,22 @@ fn usage() -> ! {
          \x20 vc-load KEYMAP\n\
          \x20 x11\n\
          \x20 x11-set LAYOUT [VARIANT]\n\
-         \x20 layouts [FILTER]"
-    );
+         \x20 layouts [FILTER]";
+
+fn usage() -> ! {
+    eprintln!("{USAGE}");
     std::process::exit(2);
+}
+
+fn help() -> ! {
+    println!("{USAGE}");
+    std::process::exit(0);
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() || args[0] == "-h" || args[0] == "--help" {
-        usage();
+        help();
     }
     match args[0].as_str() {
         "vc" => match console_keymap() {
