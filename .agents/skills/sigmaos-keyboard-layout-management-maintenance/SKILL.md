@@ -1,6 +1,6 @@
 ---
 name: sigmaos-keyboard-layout-management-maintenance
-description: Maintain SigmaOS-keyboard-layout-management (system): Keyboard Layout Management
+description: "Maintain SigmaOS-keyboard-layout-management (system): Keyboard Layout Management"
 ---
 
 # SigmaOS-keyboard-layout-management Maintenance & Parity Skill
