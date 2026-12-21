@@ -7,7 +7,7 @@ description = "Keyboard Layout Management"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-keyboard-layout-management"]
 depends_on = []
 
 [maturity]
