@@ -3,7 +3,7 @@ name = "SigmaOS-keyboard-layout-management"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "Keyboard Layout Management"
+description = "Real keyboard layout backend."
 upstream = []
 
 [contract]

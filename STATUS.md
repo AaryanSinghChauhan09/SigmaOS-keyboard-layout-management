@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** Keyboard Layout Management
+- **Description:** Real keyboard layout backend.
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-keyboard-layout-management` · Version `0.1.0` · Kind `localization` · Category `Localization`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No

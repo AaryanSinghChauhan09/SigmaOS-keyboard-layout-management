@@ -1,6 +1,6 @@
 # SigmaOS-keyboard-layout-management Component Wiki
 
-Keyboard Layout Management
+Real keyboard layout backend.
 
 ## Component contract
 

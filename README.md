@@ -1,6 +1,6 @@
 # SigmaOS-keyboard-layout-management
 
-- **Description:** Keyboard Layout Management
+- **Description:** Real keyboard layout backend.
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~416 non-empty LOC
 - **Tests:** `tests/` present
