@@ -4,7 +4,7 @@ Keyboard Layout Management
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-keyboard-layout-management`
 - **Maturity:** Implemented
 - **Language:** rust
 
