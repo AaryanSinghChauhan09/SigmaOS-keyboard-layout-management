@@ -3,7 +3,7 @@ name = "SigmaOS-keyboard-layout-management"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS keyboard-layout-management component - localization"
+description = "Real keyboard layout backend."
 
 [lib]
 name = "keyboard_layout_management"
