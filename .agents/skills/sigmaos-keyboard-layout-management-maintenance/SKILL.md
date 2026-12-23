@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-keyboard-layout-management` code, tes
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 2 |
-| **Provides** | "component" |
+| **Provides** | "sigmaos-keyboard-layout-management" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
